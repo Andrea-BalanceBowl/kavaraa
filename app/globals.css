@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   REPLACE ASSETS: Import your brand fonts here
+   Example: @import url('https://fonts.googleapis.com/...')
+   ============================================================ */
+
+:root {
+  /* Consumer brand */
+  --kav-orange: #F5671F;
+  --kav-gold: #F5A623;
+  --kav-red: #D94F3D;
+  --kav-green: #2D7A4F;
+  --kav-cream: #FBF5EE;
+  
+  /* Health portal */
+  --health-navy: #0D2340;
+  --health-teal: #0B7A75;
+  --health-accent: #00A878;
+}
+
+html { font-family: system-ui, sans-serif; }
+
+.consumer-theme {
+  background-color: #FBF5EE;
+  color: #1A1A1A;
+}
+
+.health-theme {
+  background-color: #F0F4F8;
+  color: #0D2340;
+}
+
+/* Smooth transitions */
+* { transition: color 0.15s ease, background-color 0.15s ease; }
+
+/* Recipe card hover */
+.recipe-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
+.recipe-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }

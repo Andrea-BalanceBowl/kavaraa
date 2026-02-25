@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  role      String   @default("CONSUMER") // CONSUMER | PROVIDER | PAYER_ADMIN | COUNTY_ADMIN | SUPER_ADMIN
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  consumerProfile  ConsumerProfile?
+  mealPlans        MealPlan[]
+  challengeCheckIns ChallengeCheckIn[]
+}
+
+model ConsumerProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goals       String   // JSON array: energy, weight_balance, blood_pressure, blood_sugar, gut_health
+  dietaryPrefs String  // JSON array: halal, pescatarian, vegan, etc.
+  spiceLevel  String   @default("medium") // mild, medium, hot
+  budgetLevel String   @default("moderate") // budget, moderate, premium
+  streak      Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Recipe {
+  id           String   @id @default(cuid())
+  title        String
+  description  String
+  ingredients  String   // JSON array
+  steps        String   // JSON array
+  tags         String   // JSON array: bp-friendly, diabetes-friendly, high-fiber, high-protein, halal, vegan
+  healthFocus  String
+  culturalNote String
+  costPerServing Float
+  flavorScore  Float    @default(4.5)
+  prepTime     Int      // minutes
+  servings     Int      @default(4)
+  imageUrl     String   @default("/images/recipe-placeholder.jpg")
+  createdAt    DateTime @default(now())
+}
+
+model MealPlan {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  planType  String   // htn_7day, diabetes_7day, general_7day
+  days      String   // JSON
+  createdAt DateTime @default(now())
+}
+
+model Challenge {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  duration    Int      // days
+  tags        String   // JSON
+  checkIns    ChallengeCheckIn[]
+}
+
+model ChallengeCheckIn {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  date        DateTime @default(now())
+  note        String?
+}
+
+// --- HEALTH PORTAL ---
+
+model Participant {
+  id              String   @id @default(cuid())
+  firstName       String
+  lastName        String
+  dateOfBirth     String?
+  zipCode         String?
+  conditions      String   // JSON: ["HTN", "DIABETES"]
+  enrolledAt      DateTime @default(now())
+  status          String   @default("ACTIVE") // ACTIVE | CHURNED | COMPLETED
+  providerId      String?
+  provider        Partner? @relation("ParticipantProvider", fields: [providerId], references: [id])
+  engagementScore Int      @default(0)
+
+  metrics         ParticipantMetric[]
+  programAssignments ProgramAssignment[]
+  producePrescriptions ProducePrescription[]
+  fulfillments    Fulfillment[]
+}
+
+model ParticipantMetric {
+  id            String   @id @default(cuid())
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  type          String   // BP_SYSTOLIC | BP_DIASTOLIC | A1C | WEIGHT | GLUCOSE
+  value         Float
+  date          DateTime @default(now())
+  isBaseline    Boolean  @default(false)
+}
+
+model ProgramAssignment {
+  id            String   @id @default(cuid())
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  track         String   // HYPERTENSION | DIABETES
+  modules       String   // JSON array of module names
+  mealPlanTemplate String
+  assignedAt    DateTime @default(now())
+  assignedBy    String?
+}
+
+model ProducePrescription {
+  id              String   @id @default(cuid())
+  participantId   String
+  participant     Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  issuedDate      DateTime @default(now())
+  amount          Float    // dollar value
+  redemptionStatus String  @default("PENDING") // PENDING | REDEEMED | EXPIRED
+  vendor          String?
+  notes           String?
+}
+
+model Partner {
+  id        String   @id @default(cuid())
+  name      String
+  type      String   // PROVIDER | PAYER | FOOD_PARTNER | FARM | FOOD_HUB
+  email     String?
+  phone     String?
+  address   String?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  participants  Participant[] @relation("ParticipantProvider")
+  fulfillments  Fulfillment[]
+}
+
+model Fulfillment {
+  id            String   @id @default(cuid())
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  foodPartnerId String
+  foodPartner   Partner  @relation(fields: [foodPartnerId], references: [id], onDelete: Cascade)
+  status        String   @default("PENDING") // PENDING | FULFILLED | CANCELLED
+  orderDate     DateTime @default(now())
+  fulfilledAt   DateTime?
+  items         String   // JSON
+  notes         String?
+}
